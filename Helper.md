@@ -1,19 +1,46 @@
-# Helper 考前總攻略（完整版）
+# CEHP 考前總攻略（2025 版）
 
 > 單一速查檔：考題方向 + 最速流程 + 每條指令附範例 + GUI 操作 + 答案欄位對照。
 > 題目數值每次會換，這份練的是「看到題目 → 知道用哪條指令 → 抄哪個欄位」。
+> 2025 題庫以 `CEHP_exam/CEHP2025-EXAM-Answers.pdf` 為主，另可搭配 Engage Part I–IV 練完整流程。
 
 ---
 
 ## 0. 30 秒總覽
 
-- 考試約 **20 題 / 6 小時 / 70%（14 題）** 通過。
+- 2025 題庫約 **主考 21 題 + backup questions，6 小時，70% 通過**；目標不要只抓 14 題，而是穩定拿下 **15–18 題**。
 - 核心：**快題先做、掃描丟背景、一次掃描多題共用、卡 5 分鐘就跳、提交前核 Format。**
 - 隨身開 3–4 個終端：T1 掃描、T2 Web 快題、T3 讀題做筆記、T4 備工具。
+
+## 0.5 2025 題型對照與作答優先序
+
+| 題型 | 先做？ | 對應攻略章節 | 通常要抓的欄位 |
+| --- | --- | --- | --- |
+| 存活主機數、Nmap 服務/版本 | ✅ 高 | 3.1、3.3 | `Status: Up`、`VERSION`、IP |
+| DC 列舉 | ✅ 高 | 3.2 | `Product_Version`、`DNS_Computer_Name` |
+| Web 偵察（Server/ETag/CMS/NS） | ✅ 高 | 3.10、3.17 | header、WhatWeb 結果 |
+| 雜湊 / CRC / base64 | ✅ 高 | 3.12、3.8 | hash、CRC32 |
+| 流量分析（DDoS/MQTT/ARP） | ✅ 高 | 3.9 | endpoints、MQTT topic |
+| 弱密碼 + 取檔 | 中 | 3.4 | hydra 密碼、檔案內容 |
+| SQL Injection | 中 | 3.11、4.1、4.2 | DB table 欄位 |
+| 提權 | 中 | 3.5 | flag 內容 |
+| ADB / Android | 中 | 3.6、4.8 | 檔案內容、CRC、國碼、keycode |
+| VeraCrypt / 密碼破解 | 中 | 3.13、4.5 | 解密後檔案內容 |
+| 弱點掃描 | 中 | 3.15、3.16、4.4 | QoD、CVE、弱點名稱 |
+| 無線 | 中 | 3.14 | Wi-Fi 密碼或長度 |
+| Web RCE / 較難 exploit | 後 | 3.11、4.1 | flag |
+
+**建議順序：**
+
+1. 開場先掃描、先做上表「✅ 高」的快題。
+2. 再處理 hydra、SQLi、ADB、VeraCrypt 等標準 SOP 題。
+3. 難題一律設 15–20 分鐘時間盒，卡住先跳。
 
 ---
 
 ## 1. 開場 10 分鐘（照做）
+
+**先認網段，不要用背的。** 2025 題庫常見網段有 `10.10.55.0/24`、`192.168.44.0/24`、`172.20.0.0/24`，Engage 則多為 `192.168.10.0/24`、`172.30.10.0/24`。每次以 `ip a`、`ip route` 和題目文字為準。
 
 ```shell
 # 1) 確認自己與網段
@@ -22,6 +49,11 @@ ip route
 
 # 2) 一鍵掃描丟背景，進度寫到 log（網段換成題目給的）
 bash fast_scan.sh 10.10.55.0/24 ./scan_out > scan_out.log 2>&1 &
+
+# 若沒有 fast_scan.sh，直接跑常見埠掃描
+sudo nmap -sS -sV --open -T4 --min-rate 2000 --max-retries 2 \
+  -p 21,22,23,25,53,80,88,139,389,443,445,464,636,1433,3306,3389,5555,6703,9871,3268,3269 \
+  10.10.55.0/24 -oA scan_out/services > scan_out.log 2>&1 &
 
 # 3) 趁掃描先做不用等掃描的 Web 快題
 for u in www.cehorg.com cinema.cehorg.com movies.cehorg.com \
@@ -116,7 +148,7 @@ sudo nmap -Pn -p 445 --script smb-os-discovery 192.168.0.222
 | NetBIOS_Domain_Name | `NetBIOS_Domain_Name` | `SKILL.CEH`（示範值） |
 | DNS_Tree_Name | `DNS_Tree_Name` | `SKILL.CEH.com`（示範值） |
 
-> 註：`SKILL.CEH` 系列只是欄位示範, 兩份題庫沒有給 NetBIOS / DNS Tree 的實際值，作答以當場掃描結果為準，別死記。
+> 註：`SKILL.CEH` 系列只是欄位示範，CEHP_exam 兩份題庫沒有給 NetBIOS / DNS Tree 的實際值，作答以當場掃描結果為準，別死記。
 
 ### 3.3 找某服務主機 IP / 版本
 
@@ -392,6 +424,39 @@ sqlmap -r req.txt --batch -D <db> -T <table> --dump
 2. 輸入目標 IP，點 Connect。
 3. File Explorer 找 `sa_code.txt` / `Scan` 資料夾。
 
+### 4.8 PhoneSploit（Android）
+
+1. `cd PhoneSploit && python3 phonesploit.py`。
+2. 主選單輸入 `1`，輸入 ADB IP（例：`192.168.10.121`）連線。
+3. 依提示輸入 `N` 翻頁，找到並輸入選項編號。
+4. 常用選項：`34` Contacts dump、`36` Pull APK、`39` Keycode。
+5. 依提示指定本機輸出位置，再開啟匯出檔找答案。
+
+### 4.9 BCtext Encoder（解密）
+
+1. 取得密碼檔（如 `pawned.txt`）。
+2. 開啟 BCtext Encoder → `Open` 選加密檔。
+3. 貼入密碼 → `Decrypt` → 讀取明文。
+
+### 4.10 CrypTool（對稱式解密）
+
+1. 用檔名判斷 key length 與 hex key，例如 `cryt-128-06encr.hex` 表示 128-bit、key `06`。
+2. 開啟 CrypTool，`Encrypt/Decrypt → Symmetric (Modern) → Further Algorithms → Twofish`。
+3. 選 128-bit，key 填入 16 個 `06`。
+4. 解密後讀出 hidden text。
+
+### 4.11 MD5 Calculator（檔案完整性）
+
+1. 開啟 MD5 Calculator，把檔案或整個資料夾加入。
+2. 計算 MD5，與 `FileHashes.txt` 比對。
+3. 找出雜湊不同者，答案只填檔名、不含副檔名、保留大小寫。
+
+### 4.12 Process Monitor（Procmon）
+
+1. `File → Open` 開啟 `.PML`。
+2. `Edit → Find` 搜尋惡意程序名稱，例如 `H3ll0.exe`。
+3. 雙擊事件，`Event Properties → Process` 讀 `Parent PID`。
+
 ---
 
 ## 5. 答案欄位總對照表
@@ -411,6 +476,9 @@ sqlmap -r req.txt --batch -D <db> -T <table> --dump
 | 無線 | aircrack-ng | `KEY FOUND! [...]` | 密碼 |
 | 雜湊 | hashes.com / hashcat | 明碼 | 混合字元 |
 | QoD | OpenVAS Results | `QoD` 欄 | `NN` |
+| CRC32 | `crc32` / MD5 Calculator | hash 欄位 | `NNaaNNNa` 等 |
+| MD5 / SHA 檔案完整性 | `md5sum` / `sha*sum` / MD5 Calculator | hash 末段或差異檔名 | 依 Format |
+| ADB / PhoneSploit | `adb pull` / PhoneSploit | 檔案內容、國碼、keycode | 依 Format |
 
 ---
 
@@ -427,6 +495,11 @@ sqlmap -r req.txt --batch -D <db> -T <table> --dump
 | `NaaNNNaa` | 8 位 hex | `2bb407ea` |
 | `Aa*aaNa` | 混合字元 | `Cr@ck3d` |
 | `"..."` | 含引號 | `"8d13646dbb9bd61:0"` |
+| `NNaaNNNa` | 8 位 CRC32 | `53ac614c` |
+| `NaaNNNaa` | 8 位 CRC32/hex | `2bb407ea` |
+| `+N (NNN) NNN-NNNN` | 含國碼的電話 | `+1 (555) 678-9012` |
+| `Aaaaa*Aaaaaa` | 兩個大寫開頭單字，`*` 為空格/符號 | `Power Button` |
+| `Aaaaaaa/**aa**aA*a` | 演算法 + 特殊符號 + 明文 | `Twofish/@!ph@|tE*t` |
 
 ---
 
@@ -478,3 +551,32 @@ file <file>; strings <file>; binwalk <file>
 - [ ] 提交前逐題核 Format。
 - [ ] 卡 5 分鐘就跳，最後再回頭。
 - [ ] 所有操作只在授權 Lab 內執行。
+
+## 10. 提交前 Format 檢查 SOP
+
+每一題送出前，先問自己 4 個問題：
+
+1. 題目要的是 IP、數字、版本、檔名、hash、密碼，還是 flag 內容？
+2. 大小寫是否完全一致？（例：`EC-Council`、`Quotes`、`Power Button`）
+3. 符號是否正確？（例：`&`、`@`、`^`、`*`、`/`、引號）
+4. 位數是否正確？（例：CVE 是 `CVE-2020-7068`，不是只有數字）
+
+**快速檢查表：**
+
+| 答案類型 | 常見錯法 | 正確做法 |
+| --- | --- | --- |
+| IP | 少一位、多一位、掃錯網段 | 複製 nmap 輸出 |
+| FQDN / hostname | 大小寫、漏 `.com` | 複製 script 欄位 |
+| Hash / CRC | 取錯末段、漏字元 | `crc32` / `sha*sum` 直接複製末段 |
+| 密碼 / flag | 符號、大小寫 | 貼原始結果，不手動重打 |
+| QoD | 多打 `%` | 只填數字 |
+| 檔名 | 多打副檔名 | 題目說 exclude extension 就去掉 |
+
+## 11. 參考題庫與筆記
+
+- `CEHP_Practice/01_CEH Engage Part I.md`：Module 1–5
+- `CEHP_Practice/02_CEH Engage Part II.md`：Module 6–10
+- `CEHP_Practice/03_CEH Engage - Part III.md`：Module 11–15
+- `CEHP_Practice/04_CEH Engage - Part IV.md`：Module 16–20
+- `CEHP_exam/CEHP2025-EXAM-Answers.pdf`：2025 Practical 答案卷
+- `CEHP_exam/CEHP-revised.pdf`：另一版實作題答案卷
