@@ -580,3 +580,13 @@ file <file>; strings <file>; binwalk <file>
 - `CEHP_Practice/04_CEH Engage - Part IV.md`：Module 16–20
 - `CEHP_exam/CEHP2025-EXAM-Answers.pdf`：2025 Practical 答案卷
 - `CEHP_exam/CEHP-revised.pdf`：另一版實作題答案卷
+
+for img in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>'); do
+  if docker run --rm \
+       -v /var/run/docker.sock:/var/run/docker.sock \
+       aquasec/trivy:latest image "$img" \
+       --format json --ignore-unfixed 2>/dev/null \
+     | grep -q 'CVE-2019-13012'; then
+    echo "命中 CVE-2019-13012：$img"
+  fi
+done
